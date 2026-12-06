@@ -18,7 +18,7 @@ def run_cohort(count: int = 1000, seed: int = 20261206, foir_limit: float = .55)
     economics = calculate_economics(LoanTerms())
     return {"count": len(borrowers), "scenario_mix": {k: {"count": v, "share": round(v/len(borrowers), 4)} for k,v in bands.items()},
       "funnel": {"signals_scanned": len(borrowers), "intent_qualified": sum(d.intent_score >= .45 for d in decisions), "auto_prequalified": sum(d.prequalification == "auto_prequalified_demo" for d in decisions), "vkyc_checklist_ready": sum(d.vkyc_ready for d in decisions), "sanctioned": 0},
-      "decisions": dict(statuses), "integrity_flagged": sum(bool(d.fraud_flags) for d in decisions), "dnd_suppressed": sum(d.outreach_status == "suppressed" for d in decisions),
+      "decisions": dict(statuses), "decision_counts": {"auto_prequalified": sum(d.prequalification == "auto_prequalified_demo" for d in decisions), "policy_stopped_or_review": sum(d.final_status == "policy_stop_or_manual_review" for d in decisions), "fraud_flagged": sum(bool(d.fraud_flags) for d in decisions)}, "integrity_flagged": sum(bool(d.fraud_flags) for d in decisions), "dnd_suppressed": sum(d.outreach_status == "suppressed" for d in decisions),
       "by_city": dict(cities), "by_source": dict(sources), "economics": economics, "strategy": strategy_findings(decisions),
       "borrowers": borrowers, "decision_rows": decisions, "evaluation": evaluate(borrowers, decisions),
       "note": "Synthetic cohort only; prequalification is not a credit sanction or a claim about real conversion lift."}
