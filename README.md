@@ -1,6 +1,10 @@
-# Autonomous Customer Sourcing & Co-Lending Sandbox
+# Customer Sourcing Sandbox
 
 The primary use case is customer sourcing. The 90/10 co-lending calculation is an optional illustrative comparison. The direct-sourcing scenario assumes costs and funnel counts; its calculated savings and yield are not measured results.
+
+The overview charts compare assumed acquisition costs and show counts that can overlap. Open **Borrower journey** to see a decision, reasons, recommended next action, permissions, integrity review, affordability, contact status and readiness. The technical event record and policy references are under the expandable audit section. The model and cost outputs are scenario estimates, not evidence of a real campaign impact.
+
+The adversarial bottleneck tests in `tests/test_bottlenecks.py` cover missing AA and bureau permissions, forged policy citations, false prequalification after a statement mismatch, incorrect verification readiness, and an affordability threshold boundary. Run them with `python -m unittest discover -s tests -p test_bottlenecks.py -v`. They are designed to expose failures; passing them is not a claim of production readiness.
 
 The borrower workflow runs a deterministic critic with up to three corrections and a fail-closed outcome if issues remain. The strategy comparison reruns the same synthetic cohort at a proposed FOIR threshold and reports differences in prequalification. It does not update live lender policy or demonstrate conversion lift. The policy corpus includes clearly identified fictional demo rules and a sample rate card alongside public references; it is not a comprehensive legal or bank policy knowledge base.
 

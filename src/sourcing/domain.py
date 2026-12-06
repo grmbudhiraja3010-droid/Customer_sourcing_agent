@@ -60,10 +60,17 @@ class BorrowerProfile:
                     "statement_opening_inr", "statement_credits_inr", "statement_debits_inr",
                     "statement_reported_closing_inr"):
             data.pop(key, None)
+        if not self.bureau_consent:
+            data.pop("bureau_score", None)
+            data.pop("recent_dpd_30", None)
+        if not self.aa_consent or not self.aa_consent_token:
+            for key in ("monthly_inflow_inr", "monthly_outflow_inr", "debt_service_inr", "average_balance_inr", "cashflow_volatility"):
+                data.pop(key, None)
         for key, value in list(data.items()):
             if isinstance(value, Decimal):
                 data[key] = str(value)
-        data["foir"] = round(self.foi_ratio, 4)
+        if self.aa_consent and self.aa_consent_token:
+            data["foir"] = round(self.foi_ratio, 4)
         return data
 
 

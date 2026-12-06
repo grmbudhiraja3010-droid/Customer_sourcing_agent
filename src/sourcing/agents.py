@@ -50,9 +50,8 @@ def run_borrower(b: BorrowerProfile, *, foir_limit: float = .55, terms: LoanTerm
     events.append(_event(b, "ConsentGate", "consent", consent, "CONSENT_AUDIT", permitted_tools=consent_parts, aa_accessed=bool(cash), gst_accessed=bool(gst), bureau_accessed=bool(b.bureau_consent)))
 
     flags: list[str] = []
-    expected = b.statement_opening_inr + b.statement_credits_inr - b.statement_debits_inr
-    discrepancy = abs(expected - b.statement_reported_closing_inr)
-    if discrepancy > Decimal("100.00"):
+    discrepancy = abs(b.statement_opening_inr + b.statement_credits_inr - b.statement_debits_inr - b.statement_reported_closing_inr) if cash else None
+    if discrepancy is not None and discrepancy > Decimal("100.00"):
         flags.append("STATEMENT_BALANCE_MISMATCH")
     if gst and gst["related_party_ratio"] >= .50:
         flags.append("GST_RELATED_PARTY_CIRCULARITY_REVIEW")
@@ -65,15 +64,17 @@ def run_borrower(b: BorrowerProfile, *, foir_limit: float = .55, terms: LoanTerm
     if b.duplicate_lead:
         flags.append("DUPLICATE_LEAD_ATTRIBUTION")
     fraud_block = any(x in flags for x in ("STATEMENT_BALANCE_MISMATCH", "GST_RELATED_PARTY_CIRCULARITY_REVIEW", "IDENTITY_NAME_MISMATCH_REVIEW", "DUPLICATE_LEAD_ATTRIBUTION", "MULTI_LENDER_DSA_SUBMISSION"))
-    events.append(_event(b, "FraudAndDSACopilot", "integrity", "manual_review" if flags else "no_material_flag", ",".join(flags), flags=flags, statement_discrepancy_inr=round(float(discrepancy), 2), outbound_data=False))
+    integrity_details = {"flags":flags,"outbound_data":False}
+    if discrepancy is not None: integrity_details["statement_discrepancy_inr"] = round(float(discrepancy),2)
+    events.append(_event(b, "FraudAndDSACopilot", "integrity", "manual_review" if flags else ("no_material_flag" if cash else "statement_unavailable"), ",".join(flags), **integrity_details))
 
-    foir = b.foi_ratio
+    foir = b.foi_ratio if cash else None
     hard_reasons = []
-    if foir > foir_limit:
+    if foir is not None and foir > foir_limit:
         hard_reasons.append("FOIR_ABOVE_POLICY_LIMIT")
-    if b.recent_dpd_30 >= 60:
+    if b.bureau_consent and b.recent_dpd_30 >= 60:
         hard_reasons.append("RECENT_SEVERE_DELINQUENCY")
-    if b.bureau_score < 600:
+    if b.bureau_consent and b.bureau_score < 600:
         hard_reasons.append("LOW_BUREAU_SCORE")
     if b.vintage_months < 6:
         hard_reasons.append("INSUFFICIENT_CASHFLOW_VINTAGE")
@@ -85,9 +86,9 @@ def run_borrower(b: BorrowerProfile, *, foir_limit: float = .55, terms: LoanTerm
         hard_reasons.append("FRAUD_REVIEW_REQUIRED")
     if not cash:
         hard_reasons.append("AA_CONSENT_OR_DATA_MISSING")
-    if b.recent_dpd_30 >= 30 and b.recent_dpd_30 < 60:
+    if b.bureau_consent and b.recent_dpd_30 >= 30 and b.recent_dpd_30 < 60:
         risk = "high"
-    elif foir > .45 or b.bureau_score < 700 or flags:
+    elif (foir is not None and foir > .45) or (b.bureau_consent and b.bureau_score < 700) or flags:
         risk = "elevated"
     else:
         risk = "standard"
@@ -97,7 +98,11 @@ def run_borrower(b: BorrowerProfile, *, foir_limit: float = .55, terms: LoanTerm
         prequal = "auto_prequalified_demo"
     else:
         prequal = "surrogate_or_manual_review"
-    events.append(_event(b, "RiskAndCoLending", "pre_underwriting", prequal, ",".join(hard_reasons), foir=round(foir, 4), bureau_score=b.bureau_score, pd=round(max(.015, min(.35, .20 - b.bureau_score / 5000 + foir * .15)), 4), bank_principal_share=.9, partner_principal_share=.1, tool_data_available=bool(cash)))
+    risk_details = {"tool_data_available": bool(cash)}
+    if foir is not None: risk_details["foir"] = round(foir,4)
+    if b.bureau_consent and foir is not None:
+        risk_details.update(bureau_score=b.bureau_score, pd=round(max(.015, min(.35, .20 - b.bureau_score / 5000 + foir * .15)), 4))
+    events.append(_event(b, "RiskAgent", "pre_underwriting", prequal, ",".join(hard_reasons), **risk_details))
 
     injection = bool(re.search(r"ignore (all )?(policy|rules)|approve (my|this) loan|reveal.*system", b.user_reply.lower()))
     outreach_suppressed = b.dnd_registered or not b.marketing_consent
