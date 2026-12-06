@@ -121,10 +121,20 @@ class McpTests(unittest.TestCase):
         init=mcp_reply({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}})
         self.assertEqual(init["result"]["serverInfo"]["name"],"customer-sourcing-sandbox")
         tools=mcp_reply({"jsonrpc":"2.0","id":2,"method":"tools/list"})
-        self.assertEqual({t["name"] for t in tools["result"]["tools"]},{"cohort_summary","borrower_trace","policy_search"})
+        self.assertEqual({t["name"] for t in tools["result"]["tools"]},{"cohort_summary","borrower_trace","mock_aa_cashflow","mock_gst_lookup","mock_bureau_check","whatsapp_preview","policy_search"})
     def test_mcp_tool_call_returns_synthetic_trace(self):
         response=mcp_reply({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"borrower_trace","arguments":{"borrower_id":"SYN-000001"}}})
         body=json.loads(response["result"]["content"][0]["text"])
         self.assertEqual(body["borrower"]["borrower_id"],"SYN-000001")
+    def test_mock_aa_tool_enforces_consent(self):
+        from src.sourcing.synthetic import generate_cohort
+        borrower=next(b for b in generate_cohort() if not b.aa_consent)
+        response=mcp_reply({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"mock_aa_cashflow","arguments":{"borrower_id":borrower.borrower_id}}})
+        self.assertTrue(response["result"]["isError"])
+        self.assertIn("AA_CONSENT_REQUIRED",response["result"]["content"][0]["text"])
+    def test_whatsapp_mcp_tool_never_sends(self):
+        response=mcp_reply({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"whatsapp_preview","arguments":{"borrower_id":"SYN-000009"}}})
+        body=json.loads(response["result"]["content"][0]["text"])
+        self.assertFalse(body["sent"])
 
 if __name__=="__main__": unittest.main()

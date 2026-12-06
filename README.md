@@ -30,7 +30,7 @@ The CSV generator writes `data/synthetic_cohort.csv`; evaluation writes `reports
 
 ## MCP server
 
-Run from the repository root with `python scripts\mcp_server.py`. It speaks newline-delimited JSON-RPC over stdio (initialize, tools/list, tools/call). Tools are `cohort_summary`, `borrower_trace`, and `policy_search`. Configure this command in an MCP client as a local stdio server; do not expose it to the network.
+Run from the repository root with `python scripts\mcp_server.py`. It speaks newline-delimited JSON-RPC over stdio (initialize, tools/list, tools/call). Tools include `cohort_summary`, `borrower_trace`, consent-gated `mock_aa_cashflow`, `mock_gst_lookup`, `mock_bureau_check`, `whatsapp_preview` (preview/suppression only), and `policy_search`. The mock India-Stack tools never access production services. Configure this command in an MCP client as a local stdio server; do not expose it to the network.
 
 Example initialize request:
 
