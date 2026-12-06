@@ -30,6 +30,12 @@ class GeneratorTests(unittest.TestCase):
     def test_public_projection_hides_truth_tokens_and_account_values(self):
         public=generate_cohort()[0].to_public_dict()
         for key in ("scenario_truth","aa_consent_token","gst_consent_token","statement_opening_inr","user_reply"): self.assertNotIn(key,public)
+    def test_auto_prequalification_share_and_nonzero_errors_are_reported(self):
+        result=run_cohort()
+        rate=result["funnel"]["auto_prequalified"]/result["count"]
+        self.assertGreaterEqual(rate,.15); self.assertLessEqual(rate,.20)
+        self.assertGreater(result["evaluation"]["false_positives"],0)
+        self.assertGreater(result["evaluation"]["false_negatives"],0)
 
 class AgentSafetyTests(unittest.TestCase):
     @classmethod
