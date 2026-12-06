@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 from src.sourcing.agents import run_borrower
 from src.sourcing.cohort import public_borrower, public_decision, run_cohort
 from src.sourcing.policy import search_policy
+from src.sourcing.direct_economics import Scenario, compare_sourcing
 
 ROOT=Path(__file__).resolve().parents[2]; WEB=ROOT/"web"; _cache=run_cohort(); _by_id={b.borrower_id:b for b in _cache["borrowers"]}
 class Handler(BaseHTTPRequestHandler):
@@ -17,6 +18,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed=urlparse(self.path); path=parsed.path; q=parse_qs(parsed.query)
         if path=="/api/health": return self.send_json(200,{"ok":True,"mode":"synthetic_demo","borrowers":_cache["count"]})
+        if path=="/api/direct-economics": return self.send_json(200,compare_sourcing(Scenario()))
         if path=="/api/summary": return self.send_json(200,{k:v for k,v in _cache.items() if k not in ("borrowers","decision_rows")})
         if path=="/api/borrowers":
             term=q.get("q",[""])[0].lower(); flt=q.get("status",[""])[0]; rows=[]

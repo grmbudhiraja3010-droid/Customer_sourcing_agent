@@ -18,6 +18,7 @@ document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click
   document.querySelectorAll('.tab').forEach(tab=>{const selected=tab===button;tab.classList.toggle('active',selected);tab.setAttribute('aria-selected',String(selected));});
   document.querySelectorAll('.tab-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);
 }));
+api('/api/direct-economics').then(d=>{$('#directMetrics').innerHTML=[['Traditional CAC per assumed sanction',`₹${fmt(d.traditional_cac_per_sanction_inr)}`],['Agent CAC per assumed sanction',`₹${fmt(d.agent_cac_per_sanction_inr)}`],['Scenario CAC change',`${d.cac_reduction_pct}%`],['Lead to login',`${d.lead_to_login_pct}%`],['Login to sanction',`${d.login_to_sanction_pct}%`],['Potential avoided underwriting cost',`₹${fmt(d.avoided_underwriting_cost_inr)}`],['Estimated portfolio yield',`${d.projected_annual_portfolio_yield_pct}%`]].map(([a,b])=>`<div class="econ"><span>${a}</span><b>${b}</b></div>`).join('')+`<p class="note">${d.note}</p>`}).catch(()=>{$('#directMetrics').textContent='Scenario data unavailable.'});
 
 const words=value=>String(value??'').replaceAll('_',' ').toLowerCase();
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
