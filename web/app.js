@@ -19,6 +19,7 @@ document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click
   document.querySelectorAll('.tab-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);
 }));
 api('/api/direct-economics').then(d=>{$('#directMetrics').innerHTML=[['Traditional CAC per assumed sanction',`₹${fmt(d.traditional_cac_per_sanction_inr)}`],['Agent CAC per assumed sanction',`₹${fmt(d.agent_cac_per_sanction_inr)}`],['Scenario CAC change',`${d.cac_reduction_pct}%`],['Lead to login',`${d.lead_to_login_pct}%`],['Login to sanction',`${d.login_to_sanction_pct}%`],['Potential avoided underwriting cost',`₹${fmt(d.avoided_underwriting_cost_inr)}`],['Estimated portfolio yield',`${d.projected_annual_portfolio_yield_pct}%`]].map(([a,b])=>`<div class="econ"><span>${a}</span><b>${b}</b></div>`).join('')+`<p class="note">${d.note}</p>`}).catch(()=>{$('#directMetrics').textContent='Scenario data unavailable.'});
+$('#simulate').onclick=async()=>{const btn=$('#simulate');btn.disabled=true;try{const d=await api('/api/strategy/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({foir_limit:Number($('#foir').value)/100})});$('#simulation').textContent=`Baseline: ${d.baseline_prequalified} prequalified; proposed: ${d.candidate_prequalified}. Difference: ${d.difference} leads (${d.change_percentage_points} percentage points). ${d.caution}`}catch(e){$('#simulation').textContent=e.message}finally{btn.disabled=false}};
 
 const words=value=>String(value??'').replaceAll('_',' ').toLowerCase();
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,7 +32,8 @@ renderTrace=function(x){
     pre_underwriting:['4. Assess affordability and policy','Monthly debt burden, credit history and other policy rules determine whether the lead is prequalified or needs review.'],
     outreach:['5. Decide whether to contact','Do-not-disturb status and marketing consent determine whether a draft can be prepared.'],
     vkyc_readiness:['6. Check readiness for verification','The demo checks whether documents and prior steps are ready for a verification process.'],
-    safety_review:['7. Record the safety review','A bounded review checks core consent and outreach safeguards.']
+    critic:['7. Critic review','The critic checks consent, contact permission, affordability and citations. It retries corrections up to three times and blocks unresolved issues.'],
+    safety_review:['8. Record the safety review','A final review checks core consent and outreach safeguards.']
   };
   const action=d.reason_codes.length?'Review the listed policy stops and obtain missing information before proceeding.':d.fraud_flags.length?'Investigate the integrity flags before any further action.':d.vkyc_ready?'Proceed to a human-led verification process if the lender accepts this lead.':'Complete outstanding checks before moving to verification.';
   $('#traceSummary').innerHTML=`<strong>${safe(b.borrower_id)} · ${safe(b.city)}</strong><p>Source: ${safe(b.source)} · Decision: <b>${safe(words(d.final_status))}</b> · Risk: ${safe(words(d.risk_band))}</p><p><b>Recommended next action:</b> ${safe(action)}</p>`;

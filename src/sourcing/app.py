@@ -8,6 +8,7 @@ from src.sourcing.agents import run_borrower
 from src.sourcing.cohort import public_borrower, public_decision, run_cohort
 from src.sourcing.policy import search_policy
 from src.sourcing.direct_economics import Scenario, compare_sourcing
+from src.sourcing.strategy import compare_policy
 
 ROOT=Path(__file__).resolve().parents[2]; WEB=ROOT/"web"; _cache=run_cohort(); _by_id={b.borrower_id:b for b in _cache["borrowers"]}
 class Handler(BaseHTTPRequestHandler):
@@ -38,10 +39,12 @@ class Handler(BaseHTTPRequestHandler):
         if WEB.resolve() not in target.parents or not target.is_file(): return self.send_json(404,{"error":"not_found"})
         body=target.read_bytes(); self.send_response(200); self.send_header("Content-Type",mimetypes.guess_type(target.name)[0] or "application/octet-stream"); self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_POST(self):
-        if urlparse(self.path).path!="/api/simulate": return self.send_json(404,{"error":"not_found"})
+        path=urlparse(self.path).path
+        if path not in ("/api/simulate","/api/strategy/compare"): return self.send_json(404,{"error":"not_found"})
         try:
             p=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0)))); foir=float(p.get("foir_limit",.55)); count=int(p.get("count",1000))
             if not .25<=foir<=.8 or not 500<=count<=10000: raise ValueError("foir_limit must be .25-.80 and count 500-10000")
+            if path=="/api/strategy/compare": return self.send_json(200,compare_policy(foir,count,int(p.get("seed",20261206))))
             r=run_cohort(count,int(p.get("seed",20261206)),foir)
             return self.send_json(200,{k:v for k,v in r.items() if k not in ("borrowers","decision_rows")})
         except (ValueError,TypeError,json.JSONDecodeError) as e: return self.send_json(400,{"error":"invalid_input","detail":str(e)})

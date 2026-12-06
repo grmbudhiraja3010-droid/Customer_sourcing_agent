@@ -8,6 +8,7 @@ from decimal import Decimal
 from src.sourcing.domain import AgentEvent, BorrowerDecision, BorrowerProfile, ConsentError
 from src.sourcing.economics import LoanTerms, calculate_economics
 from src.sourcing.policy import search_policy
+from src.sourcing.critic import review_decision
 
 
 def _event(b: BorrowerProfile, agent: str, stage: str, decision: str, code: str = "", **details: object) -> AgentEvent:
@@ -119,6 +120,8 @@ def run_borrower(b: BorrowerProfile, *, foir_limit: float = .55, terms: LoanTerm
     decision = BorrowerDecision(b.borrower_id, b.source, b.city, intent, consent, prequal, risk, final_status,
                                 hard_reasons, flags, outreach_status, b.preferred_language, draft, vkyc_ready,
                                 [{k: str(v) for k, v in c.items() if k != "score"} for c in citations], events, economics)
+    review = review_decision(b, decision, foir_limit)
+    decision.trace.append(_event(b, "BoundedCritic", "critic", review["status"], "CRITIC_REVIEW", **review))
     # One bounded deterministic review pass; violations are corrected and surfaced in the audit trace.
     violations = []
     if b.dnd_registered and decision.outreach_status != "suppressed": violations.append("DND_OUTREACH")

@@ -1,5 +1,9 @@
 # Autonomous Customer Sourcing & Co-Lending Sandbox
 
+The primary use case is customer sourcing. The 90/10 co-lending calculation is an optional illustrative comparison. The direct-sourcing scenario assumes costs and funnel counts; its calculated savings and yield are not measured results.
+
+The borrower workflow runs a deterministic critic with up to three corrections and a fail-closed outcome if issues remain. The strategy comparison reruns the same synthetic cohort at a proposed FOIR threshold and reports differences in prequalification. It does not update live lender policy or demonstrate conversion lift. The policy corpus includes clearly identified fictional demo rules and a sample rate card alongside public references; it is not a comprehensive legal or bank policy knowledge base.
+
 A local, zero-PII **decision-support prototype** for testing a bank/NBFC lead sourcing journey on synthetic Indian borrower profiles. It runs without third-party packages, cloud keys, external model calls, or real AA/GST/bureau/WhatsApp connections.
 
 ## What it demonstrates
