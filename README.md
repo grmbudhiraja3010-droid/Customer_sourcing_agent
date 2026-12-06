@@ -26,6 +26,8 @@ python -m src.sourcing.app
 
 Open **http://127.0.0.1:8765/**. API endpoints: `/api/health`, `/api/summary`, `/api/borrowers`, `/api/borrowers/SYN-000001/trace`, `/api/recommendations`, `/api/policy/search?q=explicit%20consent`, and `POST /api/simulate`.
 
+The same Python server serves both the dashboard and API; no separate frontend server is required. Use the four dashboard tabs for the portfolio overview, individual borrower journey, sourcing opportunities, and policy scenarios. The journey displays each workflow stage and its audit evidence.
+
 The CSV generator writes `data/synthetic_cohort.csv`; evaluation writes `reports/cohort_evaluation.json`. Both are generated outputs and ignored by Git.
 
 ## MCP server
